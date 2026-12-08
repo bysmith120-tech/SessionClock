@@ -2,8 +2,8 @@ name: Session Clock
 
 on:
   schedule:
-    - cron: "30 12 * * 1-5"
-    - cron: "0 17 * * 1-5"
+    - cron: "30 11 * * 1-5"   # morning job
+    - cron: "0 17 * * 1-5"    # afternoon job
   workflow_dispatch:
 
 concurrency:
@@ -16,12 +16,17 @@ jobs:
     timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements.txt
-      - run: python session_clock.py --until "${{ github.event.schedule == '30 12 * * 1-5' && '11:45' || '15:35' }}"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Session Clock
+        run: python session_clock.py --until "${{ github.event.schedule == '30 11 * * 1-5' && '11:45' || '15:35' }}"
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TG_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TG_CHAT }}
