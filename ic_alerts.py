@@ -1,5 +1,5 @@
 """
-ic_alerts.py - SPX 1DTE iron condor entry/exit alerts.
+ic_alerts.py - SPX 0DTE iron condor entry/exit alerts.
 One-shot: run every 5 min on a cron (GitHub Actions). Rules inferred from the tastytrade trade log.
 
 Env: TT_PROVIDER_SECRET, TT_REFRESH_TOKEN, NTFY_TOPIC (or TG_TOKEN + TG_CHAT)
@@ -17,7 +17,7 @@ from tastytrade.metrics import get_market_metrics
 # ---------------- RULES (edit here) ----------------
 ET = ZoneInfo("America/New_York")
 ENTRY_WINDOW = (time(10, 15), time(11, 15))   # log: ~90% of entries 10:15-11:20 ET
-EXIT_WINDOW  = (time(10, 30), time(13, 30))   # log: median close ~11:30 ET
+EXIT_WINDOW  = (time(10, 30), time(13, 30))   # log: median close ~11:30 ET same day
 TIME_STOP    = time(12, 15)                   # nag if still open past this
 MIN_IVR      = 35.0                           # lowest IVR entered in log: 36
 MIN_CREDIT   = 2.00                           # 27/28 entries >= 2.00
@@ -88,7 +88,9 @@ def check_entry(state, now):
     if ivr < MIN_IVR:
         return
     chain = get_option_chain(SESSION, "SPX")
-    exp = sorted(d for d in chain if d > now.date())[0]            # next trading day = 1DTE
+    exp = now.date()                                               # 0DTE: expires today
+    if exp not in chain:
+        return
     opts = [o for o in chain[exp] if o.root_symbol == "SPXW"]
     spot_q, _ = asyncio.run(snapshot(["SPX"], 3))
     spot = spot_q["SPX"]
@@ -111,7 +113,7 @@ def check_entry(state, now):
     pop = 1 - abs(deltas[sp.streamer_symbol]) - abs(deltas[sc.streamer_symbol])
     if credit >= MIN_CREDIT and pop >= MIN_POP:
         once(state, f"entry-{today}",
-             f"ENTRY: SPX {spot:.0f} | IVR {ivr:.0f} | {exp} IC "
+             f"ENTRY: SPX {spot:.0f} | IVR {ivr:.0f} | {exp} 0DTE IC "
              f"{lp.strike_price}/{sp.strike_price}-{sc.strike_price}/{lc.strike_price} "
              f"| credit {credit:.2f} | POP ~{pop:.0%}")
 
