@@ -1,0 +1,17 @@
+on:
+  schedule: [{cron: "*/5 14-18 * * 1-5"}]
+jobs:
+  ic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/cache@v4
+        with: {path: ic_state.json, key: ic-state-${{ github.run_id }}, restore-keys: ic-state-}
+      - run: pip install tastytrade
+      - run: python ic_alerts.py
+        env:
+          TT_PROVIDER_SECRET: ${{ secrets.TT_PROVIDER_SECRET }}
+          TT_REFRESH_TOKEN: ${{ secrets.TT_REFRESH_TOKEN }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
